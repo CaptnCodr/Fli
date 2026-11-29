@@ -11,6 +11,7 @@
     <Compile Include="ExecContext/ExecCommandExecuteWindowsTests.fs" />
     <Compile Include="ExecContext/ExecCommandExecuteUnixTests.fs" />
     <Compile Include="ExecContext/ExecCommandCancellationUnixTests.fs" />
+    <Compile Include="FliPropertyTests.fs" />
     <Compile Include="ExecContext/ExecCommandToStringTests.fs" />
     <Compile Include="ExecContext/ExecConfigTests.fs" />
     <Compile Include="ShellContext/ShellCommandConfigureWindowsTests.fs" />
