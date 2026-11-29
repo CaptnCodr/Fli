@@ -1,7 +1,8 @@
-﻿FSharp.Core
-
+FSharp.Core
 FsUnit
 Microsoft.NET.Test.Sdk
 NUnit
 NUnit3TestAdapter
 NUnit.Analyzers
+FsCheck
+FsCheck.NUnit
