@@ -11,15 +11,19 @@ module Domain =
         abstract member Context: 'a
 
     type ShellConfig =
-        { Shell: Shells
-          Command: string option
-          Input: string option
-          Output: Outputs option
-          WorkingDirectory: string option
-          EnvironmentVariables: (string * string) list option
-          Encoding: Encoding option
-          CancelAfter: int option
-          WindowStyle: WindowStyle option }
+        {
+            Shell: Shells
+            Command: string option
+            Input: string option
+            Output: Outputs option
+            WorkingDirectory: string option
+            EnvironmentVariables: (string * string) list option
+            Encoding: Encoding option
+            CancelAfter: int option
+            KillOnCancel: bool
+            OnStart: (int -> unit) option
+            WindowStyle: WindowStyle option
+        }
 
     and Shells =
         | CMD
@@ -44,18 +48,22 @@ module Domain =
         | Normal
 
     type ExecConfig =
-        { Program: string
-          Arguments: Arguments option
-          Input: string option
-          Output: Outputs option
-          WorkingDirectory: string option
-          Verb: string option
-          UserName: string option
-          Credentials: Credentials option
-          EnvironmentVariables: (string * string) list option
-          Encoding: Encoding option
-          CancelAfter: int option
-          WindowStyle: WindowStyle option }
+        {
+            Program: string
+            Arguments: Arguments option
+            Input: string option
+            Output: Outputs option
+            WorkingDirectory: string option
+            Verb: string option
+            UserName: string option
+            Credentials: Credentials option
+            EnvironmentVariables: (string * string) list option
+            Encoding: Encoding option
+            CancelAfter: int option
+            KillOnCancel: bool
+            OnStart: (int -> unit) option
+            WindowStyle: WindowStyle option
+        }
 
     and Credentials = Credentials of Domain: string * UserName: string * Password: string
 
@@ -77,48 +85,66 @@ module Domain =
             | _ -> ""
 
     type Config =
-        { ShellConfig: ShellConfig
-          ExecConfig: ExecConfig }
+        {
+            ShellConfig: ShellConfig
+            ExecConfig: ExecConfig
+        }
 
     type ShellContext =
-        { config: ShellConfig }
+        {
+            config: ShellConfig
+        }
 
         interface ICommandContext<ShellContext> with
             member this.Context = this
 
     type ExecContext =
-        { config: ExecConfig }
+        {
+            config: ExecConfig
+        }
 
         interface ICommandContext<ExecContext> with
             member this.Context = this
 
     let Defaults =
-        { ShellConfig =
-            { Shell = CMD
-              Command = None
-              Input = None
-              Output = None
-              WorkingDirectory = None
-              EnvironmentVariables = None
-              Encoding = None
-              CancelAfter = None
-              WindowStyle = None }
-          ExecConfig =
-            { Program = ""
-              Arguments = None
-              Input = None
-              Output = None
-              WorkingDirectory = None
-              Verb = None
-              UserName = None
-              Credentials = None
-              EnvironmentVariables = None
-              Encoding = None
-              CancelAfter = None
-              WindowStyle = None } }
+        {
+            ShellConfig =
+                {
+                    Shell = CMD
+                    Command = None
+                    Input = None
+                    Output = None
+                    WorkingDirectory = None
+                    EnvironmentVariables = None
+                    Encoding = None
+                    CancelAfter = None
+                    KillOnCancel = false
+                    OnStart = None
+                    WindowStyle = None
+                }
+            ExecConfig =
+                {
+                    Program = ""
+                    Arguments = None
+                    Input = None
+                    Output = None
+                    WorkingDirectory = None
+                    Verb = None
+                    UserName = None
+                    Credentials = None
+                    EnvironmentVariables = None
+                    Encoding = None
+                    CancelAfter = None
+                    KillOnCancel = false
+                    OnStart = None
+                    WindowStyle = None
+                }
+        }
 
     type Output =
-        { Id: int
-          Text: string option
-          ExitCode: int
-          Error: string option }
+        {
+            Id: int
+            Text: string option
+            ExitCode: int
+            Error: string option
+        }
