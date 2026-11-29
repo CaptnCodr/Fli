@@ -1,3 +1,7 @@
+v1.1002.0.0 - Nov 29, 2026
+- Add `KillOnCancel`: a cancelled async command kills its child process tree and returns exit code 124 instead of leaving an orphan.
+- Add `OnStart`: a callback that receives the process id as soon as the process starts.
+
 v1.1001.0.0 - Jun 12, 2026
 - Remove encoding from output. (https://github.com/CaptnCodr/Fli/pull/86)
 - Add `cancellationToken` on `executeAsync`. (https://github.com/CaptnCodr/Fli/pull/87)
