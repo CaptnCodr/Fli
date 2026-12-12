@@ -63,13 +63,11 @@ module Cli =
             config.CancelAfter = Some cancelAfter
         }
 
-    /// Kill the started process and its descendants when cancellation is requested.
     let killOnCancel (killOnCancel: bool) (context: ShellContext) =
         { context with
             config.KillOnCancel = killOnCancel
         }
 
-    /// Called with the process id as soon as the process has started.
     let onStart (callback: int -> unit) (context: ShellContext) =
         { context with
             config.OnStart = Some callback
@@ -148,13 +146,11 @@ module Program =
             config.CancelAfter = Some cancelAfter
         }
 
-    /// Kill the started process and its descendants when cancellation is requested.
     let killOnCancel (killOnCancel: bool) (context: ExecContext) =
         { context with
             config.KillOnCancel = killOnCancel
         }
 
-    /// Called with the process id as soon as the process has started.
     let onStart (callback: int -> unit) (context: ExecContext) =
         { context with
             config.OnStart = Some callback
