@@ -2,7 +2,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Library</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
@@ -11,7 +11,6 @@
     <Compile Include="ExecContext/ExecCommandExecuteWindowsTests.fs" />
     <Compile Include="ExecContext/ExecCommandExecuteUnixTests.fs" />
     <Compile Include="ExecContext/ExecCommandCancellationUnixTests.fs" />
-    <Compile Include="FliPropertyTests.fs" />
     <Compile Include="ExecContext/ExecCommandToStringTests.fs" />
     <Compile Include="ExecContext/ExecConfigTests.fs" />
     <Compile Include="ShellContext/ShellCommandConfigureWindowsTests.fs" />
@@ -21,6 +20,7 @@
     <Compile Include="ShellContext/ShellCommandToStringWindowsTests.fs" />
     <Compile Include="ShellContext/ShellCommandToStringUnixTests.fs" />
     <Compile Include="ShellContext/ShellConfigTests.fs" />
+    <Compile Include="FliPropertyTests.fs" />
     <None Include="paket.references" />
   </ItemGroup>
   <ItemGroup>

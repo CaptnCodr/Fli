@@ -5,10 +5,6 @@ open FsCheck.NUnit
 open Fli
 open System.Diagnostics
 
-/// Property-based preparation for the watchdog implementation. The watchdog
-/// builds commands with Fli and relies on cancellation never orphaning a child;
-/// these properties pin both behaviours across generated inputs.
-
 [<Property>]
 let ``KillOnCancel stays off unless requested`` (shell: Shells) (command: string) =
     cli {
