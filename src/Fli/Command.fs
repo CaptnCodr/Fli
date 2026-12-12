@@ -38,7 +38,7 @@ module Command =
 #if NET
             ProcessStartInfo(executable, (list |> Option.defaultValue [||]))
 #else
-            ProcessStartInfo(executable, ArgumentList(list).toString ())
+            ProcessStartInfo(executable, ArgumentList(list).toString())
 #endif
         | None -> ProcessStartInfo(executable, "")
 
@@ -59,15 +59,22 @@ module Command =
         | _, o when o.Length > 0 -> o
         | _, _ -> ""
 
+    /// Exit code reported by a cancelled command when KillOnCancel is enabled.
+    [<Literal>]
+    let cancellationExitCode = 124
+
 #if NET
     let private startProcessAsync
         (inFunc: Process -> Tasks.Task<unit>)
         (outFunc: string -> unit)
         cancellationToken
+        (onStart: (int -> unit) option)
+        killOnCancel
         psi
         =
         async {
             let proc = Process.Start(startInfo = psi)
+            onStart |> Option.iter (fun callback -> callback proc.Id)
             do! proc |> inFunc |> Async.AwaitTask
 
             let sbStd = StringBuilder()
@@ -85,32 +92,65 @@ module Command =
                     sbErr.Append(o.ReadToEnd()) |> ignore)
             )
 
+            let buildOutput exitCode text error =
+                {
+                    Id = proc.Id
+                    Text = text |> trim |> toOption
+                    ExitCode = exitCode
+                    Error = error |> trim |> toOption
+                }
+
+            let mutable cancelledOutput: Output option = None
+
             try
                 do! proc.WaitForExitAsync(cancellationToken) |> Async.AwaitTask
             with :? OperationCanceledException ->
-                ()
+                if killOnCancel then
+                    try
+                        proc.Kill(true)
+                    with _ ->
+                        ()
 
-            cancellationToken.ThrowIfCancellationRequested()
-            let! stdOut = proc.StandardOutput.ReadToEndAsync() |> Async.AwaitTask
-            let text = returnOr sbStd stdOut
+                    try
+                        proc.WaitForExit()
+                    with _ ->
+                        ()
 
-            let! stdError = proc.StandardError.ReadToEndAsync() |> Async.AwaitTask
-            let error = returnOr sbErr stdError
+                    let text = returnOr sbStd ""
+                    let error = returnOr sbErr ""
+                    let errorText = if error.Length > 0 then error else "operation cancelled"
 
-            do text |> outFunc
+                    do text |> outFunc
 
-            return
-                { Id = proc.Id
-                  Text = text |> trim |> toOption
-                  ExitCode = proc.ExitCode
-                  Error = error |> trim |> toOption }
+                    cancelledOutput <- Some(buildOutput cancellationExitCode text errorText)
+
+            match cancelledOutput with
+            | Some output -> return output
+            | None ->
+                cancellationToken.ThrowIfCancellationRequested()
+                let! stdOut = proc.StandardOutput.ReadToEndAsync() |> Async.AwaitTask
+                let text = returnOr sbStd stdOut
+
+                let! stdError = proc.StandardError.ReadToEndAsync() |> Async.AwaitTask
+                let error = returnOr sbErr stdError
+
+                do text |> outFunc
+
+                return buildOutput proc.ExitCode text error
         }
         |> Async.StartAsTask
         |> Async.AwaitTask
 #endif
 
-    let private startProcess (inputFunc: Process -> unit) (outputFunc: string -> unit) (isStreaming: bool) psi =
+    let private startProcess
+        (onStart: (int -> unit) option)
+        (inputFunc: Process -> unit)
+        (outputFunc: string -> unit)
+        (isStreaming: bool)
+        psi
+        =
         let proc = Process.Start(startInfo = psi)
+        onStart |> Option.iter (fun callback -> callback proc.Id)
         proc |> inputFunc
 
         let mutable text =
@@ -135,10 +175,12 @@ module Command =
         if isStreaming |> not then
             text |> outputFunc
 
-        { Id = proc.Id
-          Text = text |> trim |> toOption
-          ExitCode = proc.ExitCode
-          Error = error |> trim |> toOption }
+        {
+            Id = proc.Id
+            Text = text |> trim |> toOption
+            ExitCode = proc.ExitCode
+            Error = error |> trim |> toOption
+        }
 
 
     let private checkVerb (verb: string option) (executable: string) =
@@ -295,7 +337,11 @@ module Command =
 
             context
             |> Command.buildProcess
-            |> startProcess (writeInput context.config.Input) (writeOutput context.config.Output) isStreaming
+            |> startProcess
+                context.config.OnStart
+                (writeInput context.config.Input)
+                (writeOutput context.config.Output)
+                isStreaming
 
         /// Executes the given context as a new process.
         static member execute(context: ExecContext) =
@@ -306,7 +352,11 @@ module Command =
 
             context
             |> Command.buildProcess
-            |> startProcess (writeInput context.config.Input) (writeOutput context.config.Output) isStreaming
+            |> startProcess
+                context.config.OnStart
+                (writeInput context.config.Input)
+                (writeOutput context.config.Output)
+                isStreaming
 
 #if NET
         /// Executes the given context as a new process asynchronously.
@@ -316,7 +366,12 @@ module Command =
 
             context
             |> Command.buildProcess
-            |> startProcessAsync (writeInputAsync context.config.Input) (writeOutput context.config.Output) ct
+            |> startProcessAsync
+                (writeInputAsync context.config.Input)
+                (writeOutput context.config.Output)
+                ct
+                context.config.OnStart
+                context.config.KillOnCancel
 
         /// Executes the given context as a new process asynchronously.
         static member executeAsync(context: ExecContext, ?cancellationToken: CancellationToken) =
@@ -325,5 +380,10 @@ module Command =
 
             context
             |> Command.buildProcess
-            |> startProcessAsync (writeInputAsync context.config.Input) (writeOutput context.config.Output) ct
+            |> startProcessAsync
+                (writeInputAsync context.config.Input)
+                (writeOutput context.config.Output)
+                ct
+                context.config.OnStart
+                context.config.KillOnCancel
 #endif

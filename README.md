@@ -180,6 +180,24 @@ cli {
 |> fun c -> Command.executeAsync (c, cts.Token)
 ```
 
+`KillOnCancel` makes cancellation terminate the child process and its
+descendants instead of leaving an orphan. `OnStart` receives the process id as
+soon as the process starts, so a supervisor can track it before the command
+finishes:
+
+```fsharp
+cli {
+    Shell BASH
+    Command "sleep 30"
+    CancelAfter 1000
+    KillOnCancel true
+    OnStart (fun pid -> printfn "started %d" pid)
+}
+|> Command.executeAsync
+|> Async.RunSynchronously
+// ExitCode = Command.cancellationExitCode (124), Error = "operation cancelled"
+```
+
 ___
 #### `Command.execute`
 `Command.execute` returns record: `type Output = { Id: int; Text: string option; ExitCode: int; Error: string option }`
@@ -298,6 +316,8 @@ cli {
 | `EnvironmentVariables` | `(string * string) list`   |
 | `Encoding`             | `System.Text.Encoding`     |
 | `CancelAfter`          | `int`                      |
+| `KillOnCancel`         | `bool`                     |
+| `OnStart`              | `int -> unit`              |
 
 `ExecContext` operations (`cli { Exec ... }`):
 | Operation              |  Type                                                    |
@@ -315,6 +335,8 @@ cli {
 | `EnvironmentVariables` | `(string * string) list`                                 |
 | `Encoding`             | `System.Text.Encoding`                                   |
 | `CancelAfter`          | `int`                                                    |
+| `KillOnCancel`         | `bool`                                                   |
+| `OnStart`              | `int -> unit`                                            |
 
 Currently provided `Fli.Shells`:
 - `CMD` runs either `cmd.exe /c ...` or `cmd.exe /k ...` (if `Input` is provided)

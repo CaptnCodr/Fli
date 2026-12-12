@@ -12,7 +12,9 @@ module CE =
         member this.Yield _ = this
 
     type StartingContext =
-        { config: Config option }
+        {
+            config: Config option
+        }
 
         member this.CurrentConfig = this.config |> Option.defaultValue Defaults
 
@@ -90,6 +92,16 @@ module CE =
         [<CustomOperation("CancelAfter")>]
         member _.CancelAfter(context: ICommandContext<ShellContext>, cancelAfter) =
             Cli.cancelAfter cancelAfter context.Context
+
+        /// Kill the started process and its descendants when cancellation is requested.
+        [<CustomOperation("KillOnCancel")>]
+        member _.KillOnCancel(context: ICommandContext<ShellContext>, killOnCancel) =
+            Cli.killOnCancel killOnCancel context.Context
+
+        /// Called with the process id as soon as the process has started.
+        [<CustomOperation("OnStart")>]
+        member _.OnStart(context: ICommandContext<ShellContext>, callback: int -> unit) =
+            Cli.onStart callback context.Context
 
     /// Extensions for Exec context.
     type ICommandContext<'a> with
@@ -183,3 +195,13 @@ module CE =
         [<CustomOperation("CancelAfter")>]
         member _.CancelAfter(context: ICommandContext<ExecContext>, cancelAfter) =
             Program.cancelAfter cancelAfter context.Context
+
+        /// Kill the started process and its descendants when cancellation is requested.
+        [<CustomOperation("KillOnCancel")>]
+        member _.KillOnCancel(context: ICommandContext<ExecContext>, killOnCancel) =
+            Program.killOnCancel killOnCancel context.Context
+
+        /// Called with the process id as soon as the process has started.
+        [<CustomOperation("OnStart")>]
+        member _.OnStart(context: ICommandContext<ExecContext>, callback: int -> unit) =
+            Program.onStart callback context.Context
